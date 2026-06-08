@@ -1,0 +1,285 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification for ScoutAI Football Predictions
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: fixtures
+    description: Football fixtures
+  - name: leagues
+    description: Football leagues
+  - name: predictions
+    description: AI predictions
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /fixtures:
+    get:
+      operationId: getFixtures
+      tags: [fixtures]
+      summary: Get fixtures by date
+      parameters:
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of fixtures
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Fixture"
+
+  /fixtures/{id}:
+    get:
+      operationId: getFixture
+      tags: [fixtures]
+      summary: Get a single fixture by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Fixture details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Fixture"
+        "404":
+          description: Fixture not found
+
+  /fixtures/{id}/stats:
+    get:
+      operationId: getFixtureStats
+      tags: [fixtures]
+      summary: Get fixture statistics including team form and H2H
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Fixture stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FixtureStats"
+
+  /fixtures/{id}/prediction:
+    get:
+      operationId: getFixturePrediction
+      tags: [predictions]
+      summary: Get AI prediction for a fixture
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: AI prediction result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Prediction"
+        "500":
+          description: Prediction failed
+
+  /leagues:
+    get:
+      operationId: getLeagues
+      tags: [leagues]
+      summary: Get available leagues
+      responses:
+        "200":
+          description: List of leagues
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/League"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    Team:
+      type: object
+      required: [id, name, logo]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        logo:
+          type: string
+
+    Fixture:
+      type: object
+      required: [id, homeTeam, awayTeam, leagueId, leagueName]
+      properties:
+        id:
+          type: integer
+        homeTeam:
+          $ref: "#/components/schemas/Team"
+        awayTeam:
+          $ref: "#/components/schemas/Team"
+        homeGoals:
+          type: ["integer", "null"]
+        awayGoals:
+          type: ["integer", "null"]
+        statusShort:
+          type: ["string", "null"]
+        elapsed:
+          type: ["integer", "null"]
+        date:
+          type: ["string", "null"]
+        venue:
+          type: ["string", "null"]
+        leagueId:
+          type: integer
+        leagueName:
+          type: string
+        leagueLogo:
+          type: ["string", "null"]
+        leagueFlag:
+          type: ["string", "null"]
+
+    TeamForm:
+      type: object
+      required: [team, wins, draws, losses, form, goalsFor, goalsAgainst]
+      properties:
+        team:
+          type: string
+        wins:
+          type: integer
+        draws:
+          type: integer
+        losses:
+          type: integer
+        form:
+          type: string
+        goalsFor:
+          type: integer
+        goalsAgainst:
+          type: integer
+
+    H2HMatch:
+      type: object
+      required: [date, homeTeam, awayTeam, homeGoals, awayGoals]
+      properties:
+        date:
+          type: string
+        homeTeam:
+          type: string
+        awayTeam:
+          type: string
+        homeGoals:
+          type: integer
+        awayGoals:
+          type: integer
+
+    FixtureStats:
+      type: object
+      required: [homeForm, awayForm]
+      properties:
+        homeForm:
+          $ref: "#/components/schemas/TeamForm"
+        awayForm:
+          $ref: "#/components/schemas/TeamForm"
+        h2h:
+          type: array
+          items:
+            $ref: "#/components/schemas/H2HMatch"
+
+    PredictionOption:
+      type: object
+      required: [label, percentage]
+      properties:
+        label:
+          type: string
+        percentage:
+          type: integer
+
+    PredictionMarket:
+      type: object
+      required: [market, icon, options, recommended, reasoning, confidence]
+      properties:
+        market:
+          type: string
+        icon:
+          type: string
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/PredictionOption"
+        recommended:
+          type: string
+        reasoning:
+          type: string
+        confidence:
+          type: integer
+
+    Prediction:
+      type: object
+      required: [topPick, overallAnalysis, markets, generatedAt]
+      properties:
+        topPick:
+          type: string
+        overallAnalysis:
+          type: string
+        markets:
+          type: array
+          items:
+            $ref: "#/components/schemas/PredictionMarket"
+        generatedAt:
+          type: string
+
+    League:
+      type: object
+      required: [id, name, logo]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        logo:
+          type: string
+        country:
+          type: ["string", "null"]
+        flag:
+          type: ["string", "null"]
